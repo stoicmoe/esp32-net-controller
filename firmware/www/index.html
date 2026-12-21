@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!-- www/index.html -- Adham: the dashboard, served by the ESP32 at http://192.168.4.1/
+     CSS and JavaScript are inline, so the phone loads the whole page with one request.
+     Only Ali's devices.js is a separate file. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP Controller</title>
+  <style>
+    /* Adham: mobile-first dashboard style */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #f2f4f7;
+      color: #1d2433;
+    }
+    main { max-width: 480px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.5rem; margin: 8px 0 16px; }
+    h2 { font-size: 1rem; margin: 0 0 8px; color: #5b6475; text-transform: uppercase; letter-spacing: .05em; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    }
+    .big { font-size: 1.2rem; margin: 0 0 14px; }
+    .pill { padding: 2px 12px; border-radius: 999px; background: #d0d5dd; font-weight: 600; }
+    .pill.is-on { background: #2e90fa; color: #fff; }
+    .buttons { display: flex; gap: 10px; }
+    button {
+      flex: 1;
+      padding: 16px;              /* big enough to tap on a phone */
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .6; }
+    .on { background: #12b76a; }
+    .off { background: #f04438; }
+    .test { background: #444ce7; width: 100%; }
+    .small { font-size: .9rem; color: #5b6475; margin: 0 0 10px; }
+    #pingResult { margin: 10px 0 0; word-break: break-word; }
+    .count { font-size: 3.5rem; font-weight: 700; margin: 0; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eaecf0; word-break: break-all; }
+    .conn { text-align: center; color: #5b6475; font-size: .85rem; }
+    .conn.err { color: #f04438; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ESP Controller</h1>
+
+    <section class="card">
+      <h2>LED</h2>
+      <p class="big">The LED is <span id="led" class="pill">...</span></p>
+      <div class="buttons">
+        <button id="on" class="on">Power ON</button>
+        <button id="off" class="off">Power OFF</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Touches</h2>
+      <p class="count" id="touches">0</p>
+    </section>
+
+    <section class="card">
+      <h2>Connected devices</h2>
+      <table id="devices"></table>
+    </section>
+
+    <section class="card">
+      <h2>Latency test</h2>
+      <p class="small">Sends GET /api/status 10 times and times each round trip.</p>
+      <button id="ping" class="test">Measure latency</button>
+      <p id="pingResult" class="small"></p>
+    </section>
+
+    <p id="conn" class="conn">Connecting...</p>
+  </main>
+  <script>
+    // Adham: dashboard logic
+    // Real time by polling: every phone asks GET /api/status every 400 ms, so a
+    // touch or an LED change made from another phone shows up in under a second.
+    const POLL_MS = 400;
+    const $ = (id) => document.getElementById(id);
+    let testing = false;   // pause polling while the latency test runs, so it measures one request at a time
+
+    function show(status) {
+      const led = $("led");
+      led.textContent = status.led.toUpperCase();
+      led.classList.toggle("is-on", status.led === "on");
+      $("touches").textContent = status.touches;
+    }
+
+    function connection(ok) {
+      const c = $("conn");
+      c.textContent = ok ? "Live, updating every " + POLL_MS + " ms" : "Lost connection to the ESP32, retrying...";
+      c.classList.toggle("err", !ok);
+    }
+
+    async function poll() {
+      if (testing) { setTimeout(poll, POLL_MS); return; }
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        show(await res.json());
+        connection(true);
+      } catch (e) {
+        connection(false);
+      }
+      setTimeout(poll, POLL_MS);   // wait for this reply before asking again
+    }
+
+    async function setLed(state) {
+      $("on").disabled = $("off").disabled = true;
+      try {
+        const res = await fetch("/api/led", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state: state }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          const led = $("led");
+          led.textContent = data.led.toUpperCase();
+          led.classList.toggle("is-on", data.led === "on");
+        }
+      } catch (e) {
+        connection(false);
+      }
+      $("on").disabled = $("off").disabled = false;
+    }
+
+    // Latency metric: round trip of GET /api/status, 10 runs, one after another.
+    // performance.now() is taken just before fetch() and after the whole body arrived.
+    async function measureLatency(runs = 10) {
+      const btn = $("ping"), out = $("pingResult");
+      btn.disabled = true;
+      testing = true;
+      const times = [];
+      for (let i = 0; i < runs; i++) {
+        out.textContent = "Run " + (i + 1) + " of " + runs + "...";
+        try {
+          const t0 = performance.now();
+          const res = await fetch("/api/status", { cache: "no-store" });
+          await res.text();
+          times.push(performance.now() - t0);
+        } catch (e) {
+          out.textContent = "Request failed, try again.";
+          btn.disabled = false;
+          testing = false;
+          return;
+        }
+      }
+      const avg = times.reduce((a, b) => a + b, 0) / times.length;
+      out.innerHTML = "Runs (ms): " + times.map((t) => t.toFixed(0)).join(", ") +
+        "<br><b>Average: " + avg.toFixed(1) + " ms</b>";
+      btn.disabled = false;
+      testing = false;
+    }
+
+    $("ping").addEventListener("click", () => measureLatency());
+    $("on").addEventListener("click", () => setLed("on"));
+    $("off").addEventListener("click", () => setLed("off"));
+    poll();
+  </script>
+  <script src="/devices.js"></script>
+</body>
+</html>
