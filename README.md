@@ -1,7 +1,5 @@
 # ESP Controller
 
-**TODO: team number not filled in yet** (network name `CN-TeamNN`)
-
 An ESP32 that runs its own Wi-Fi network and web server. Registered phones open a dashboard to switch the LED (GPIO 2) and see how many times the touch wire (GPIO 4) was touched.
 
 | Member | Part | Files in `firmware/` |
@@ -14,7 +12,7 @@ An ESP32 that runs its own Wi-Fi network and web server. Registered phones open 
 
 1. Plug a jumper wire into GPIO 4 and leave its other end free.
 2. Flash MicroPython **1.29.0 or newer** with Thonny. Check it with `import os; os.uname()`.
-3. In `firmware/main.py`, set `SSID` (`CN-TeamNN`) and `PASSWORD` (8+ characters).
+3. In `firmware/main.py`, set `PASSWORD` (8+ characters). The network name is `CN-TeamNN`, set in `SSID`.
 4. In `firmware/access/allowlist.json`, add the MAC address of each phone and of the laptop.
 5. Upload everything (replace `COM4` with your port):
    ```
