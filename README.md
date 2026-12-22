@@ -77,13 +77,16 @@ Round-trip time of `GET /api/status` from a phone, measured with the dashboard's
 
 ### Touch delay
 
-Time from touching the wire until the count changes on the phone, read frame by frame from 30 fps video.
+Time from the finger reaching the wire until the count changes on the dashboard. We filmed the wire together with the dashboard on the laptop, and read the delays from the 30 fps videos to within about 0.1 s.
 
-| Video | Touches measured | Delay |
-|---|---|---|
-| First | 1 of 10 | about 370 to 470 ms (one touch, not an average) |
-| Second | 10 of 10 (3 less certain) | average 3.5 s, from 2.6 to 5.4 s |
+**First video:**
 
-In the first video, the moment of contact was visible for only one touch.
+| Touch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Average |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Delay (s) | unclear | 3.4 | unclear | 1.3 | 1.0 | 1.8 | 0.7 | 1.9 | 0.6 | 0.3 | **1.4** |
 
-**Compared with the polling interval:** the pin is read every 100 ms and the phone waits 400 ms between requests, so we expected about 0.1 to 0.6 s. The touch from the first video fits that. The second video is well above it and above the 2 s limit, so polling alone does not explain it.
+The average covers 8 touches. In touch 1 the finger reached the wire twice, and in touch 3 it never clearly left the wire after touch 2, so we could not time them.
+
+**Second video:** 10 touches, average **3.5 s**, from 2.6 to 5.4 s. Three of these are less certain.
+
+**Compared with the polling interval:** the pin is read every 100 ms and the dashboard waits 400 ms between requests, so we expected about 0.1 to 0.6 s. Only the two fastest touches in the first video fit that. The rest took longer, so polling alone does not explain the delay. Seven of the 8 timed touches in the first video were under the 2 s limit, but none in the second were.
