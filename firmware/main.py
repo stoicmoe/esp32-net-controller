@@ -2,7 +2,7 @@
 # MicroPython runs this file automatically on boot.
 import network, socket, time
 
-SSID = "CN-TeamNN"       # NN = team number
+SSID = "CN-Team23"       # CN-Team + our team number
 PASSWORD = "change-me-123"  # WPA2 needs 8+ characters
 
 # ---- Team hooks (files may not exist yet) ----
