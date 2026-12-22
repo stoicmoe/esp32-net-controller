@@ -23,8 +23,11 @@ An ESP32 that runs its own Wi-Fi network and web server. Registered phones open 
    Do not touch the wire while the board starts, because that is when it measures the untouched value.
 6. On each phone, set Private Wi-Fi Address to Off or Fixed (iPhone) or choose Use device MAC (Android). Join the network and open http://192.168.4.1/.
 
-**Adding a phone:** its 403 page shows its MAC. Add that to `allowlist.json`, upload the file again and reload the page. No restart is needed:
-`mpremote connect COM4 fs cp access/allowlist.json :access/allowlist.json`
+**Adding a phone:** its 403 page shows its MAC. Add that to `allowlist.json`, upload the file again, restart the board (uploading stops the server) and reload the page:
+```
+mpremote connect COM4 fs cp access/allowlist.json :access/allowlist.json
+mpremote connect COM4 reset
+```
 
 ## Design decisions
 
@@ -63,14 +66,14 @@ Limitations:
 
 ### Latency
 
-Round-trip time of `GET /api/status` from a phone, 10 runs at each distance.
+Round-trip time of `GET /api/status` from a phone, measured with the dashboard's **Measure latency** button, which sends 10 requests and averages them.
 
-| Distance | Average of 10 runs |
-|---|---|
-| 1 m | **TODO: not measured yet** |
-| Far end of the room | **TODO: not measured yet** |
+| Distance | Runs | Average |
+|---|---|---|
+| About 1 m | 3 sets of 10, averaging about 50, 60 and 70 ms | **about 60 ms** |
+| Far end of the room | 145, 69, 86, 82, 53, 61, 318, 85, 61, 64 ms | **102.4 ms** |
 
-**TODO:** one sentence comparing the two.
+**Comparison:** the far end was about 70% slower on average. Much of that comes from one slow request (318 ms): without it, the far average is 78.4 ms. A weaker signal can cause this, because lost Wi-Fi frames have to be sent again.
 
 ### Touch delay
 
